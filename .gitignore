@@ -9,7 +9,6 @@ logs
 test/data
 runner
 venv
-.env
 *.minus-github-api
 .DS_Store
 .vscode
@@ -21,3 +20,4 @@ nv_tegra_release
 kokoro-*-*.wav
 audio.wav
 benchmark.csv
+.venv/

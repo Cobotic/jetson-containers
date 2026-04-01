@@ -59,6 +59,15 @@ else
     export NCCL_SHM_DISABLE=${NCCL_SHM_DISABLE:-1}
 fi
 
+# Set parallelism knobs from one source of truth.
+# Respect externally provided MAX_JOBS, default to 2 for memory-constrained Jetson builds.
+: "${MAX_JOBS:=2}"
+export MAX_JOBS
+export CMAKE_BUILD_PARALLEL_LEVEL="${CMAKE_BUILD_PARALLEL_LEVEL:-$MAX_JOBS}"
+export MAKEFLAGS="${MAKEFLAGS:--j${MAX_JOBS}}"
+export NINJAFLAGS="${NINJAFLAGS:--j${MAX_JOBS}}"
+echo "Using MAX_JOBS=${MAX_JOBS} CMAKE_BUILD_PARALLEL_LEVEL=${CMAKE_BUILD_PARALLEL_LEVEL} MAKEFLAGS='${MAKEFLAGS}' NINJAFLAGS='${NINJAFLAGS}'"
+
 # Start resource monitoring in background
 monitor_resources() {
     while true; do
@@ -106,8 +115,19 @@ export USE_TENSORPIPE=1
 export USE_FLASH_ATTENTION=1
 export USE_MEM_EFF_ATTENTION=1
 export USE_TENSORRT=0
-export USE_BLAS="$USE_BLAS"
-export BLAS="$BLAS"
+: "${USE_BLAS:=1}"
+: "${BLAS:=OpenBLAS}"
+export USE_BLAS
+export BLAS
+
+if [[ "${USE_BLAS}" == "1" && "${BLAS}" == "OpenBLAS" ]]; then
+    if ! ldconfig -p | grep -q "libopenblas\\.so"; then
+        echo "OpenBLAS runtime/dev libs not found, installing libopenblas-dev..."
+        apt-get update
+        apt-get install -y --no-install-recommends libopenblas-dev
+    fi
+fi
+
 python3 setup.py bdist_wheel --dist-dir /opt
 
 cd /
