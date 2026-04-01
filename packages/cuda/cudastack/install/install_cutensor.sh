@@ -24,7 +24,8 @@ apt-get update
 
 apt-get install -y --no-install-recommends "cutensor-cuda-${CUDA_MAJOR}"
 
-# Cleanup local repo and apt caches
+# Purge local repo package before removing its files.
+dpkg -P "cutensor-local-repo-${DISTRO}-${CUTENSOR_VERSION}" 2>/dev/null || true
 rm -rf /var/cutensor-local-repo-*
 rm -rf /var/lib/apt/lists/*
 apt-get clean
